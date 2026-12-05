@@ -174,3 +174,36 @@ test('Gemini provider classifies 404, 403, 429, bad_json, timeout and parses fen
     (err) => err.reason === 'timeout'
   );
 });
+
+test('Gemini provider falls back to GEMINI_FALLBACK_MODEL on 429 and honours Retry-After', async () => {
+  const urls = [];
+  const provider = createGeminiProvider({
+    apiKey: 'FAKE_KEY_FOR_TESTS',
+    model: 'gemini-3.8-flash',
+    fallbackModel: 'gemini-2.5-flash-lite',
+    fetchImpl: async (url) => {
+      urls.push(url);
+      if (url.includes('gemini-3.8-flash')) {
+        return {
+          ok: false,
+          status: 429,
+          headers: new Headers({ 'retry-after': '0' }),
+          json: async () => ({ error: { message: 'Quota exceeded' } }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: '{"ok": true}' }] } }],
+        }),
+      };
+    },
+  });
+
+  const ping = await provider.ping();
+  assert.equal(ping.ok, true);
+  assert.equal(ping.model, 'gemini-2.5-flash-lite');
+  assert.equal(urls.length, 2);
+  assert.ok(urls[0].includes('gemini-3.8-flash'));
+  assert.ok(urls[1].includes('gemini-2.5-flash-lite'));
+});

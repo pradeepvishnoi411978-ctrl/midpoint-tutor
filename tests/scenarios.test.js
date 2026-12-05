@@ -4,6 +4,7 @@ import startHandler from '../api/start.js';
 import { createInitialState, signState, verifyState } from '../lib/state.js';
 import { processTurn } from '../lib/turnPipeline.js';
 import { CONCEPT_CARD } from '../lib/conceptCard.js';
+import { createGeminiProvider } from '../lib/llm.js';
 
 const TEST_SECRET = 'test-secret-0123456789abcdef0123456789abcdef';
 
@@ -344,4 +345,71 @@ test('Start New Run endpoint resets state cleanly', async () => {
       process.env.SESSION_SECRET = prevSecret;
     }
   }
+});
+
+test('429 on both models falls back to Basic mode with reason quota', async () => {
+  const token = signState(createInitialState(), TEST_SECRET);
+  const quotaProvider = createGeminiProvider({
+    apiKey: 'FAKE_KEY_FOR_TESTS',
+    model: 'gemini-3.8-flash',
+    fallbackModel: 'gemini-2.5-flash-lite',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'retry-after': '0' }),
+      json: async () => ({ error: { message: 'Quota exceeded' } }),
+    }),
+  });
+
+  const res = await processTurn({
+    stateToken: token,
+    message: 'low=0, high=8, mid=4 (23)',
+    provider: quotaProvider,
+    secret: TEST_SECRET,
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.data.mode, 'basic');
+  assert.equal(res.data.fallbackReason, 'quota');
+});
+
+test('REDIRECT and EMPTY skip writer model call', async () => {
+  const token = signState(createInitialState(), TEST_SECRET);
+  let writeCalls = 0;
+  let assessCalls = 0;
+  const provider = makeProvider(
+    async () => {
+      assessCalls += 1;
+      return {
+        category: 'off_topic',
+        checkpointsMet: { bounds: false, mids: false, updates: false, finalIndex: false, count: false },
+        misconception: '',
+        missingParts: [],
+      };
+    },
+    async () => {
+      writeCalls += 1;
+      return { message: 'should not be called', summaryReason: '', nextStep: '' };
+    }
+  );
+
+  const emptyRes = await processTurn({
+    stateToken: token,
+    message: '   ',
+    provider,
+    secret: TEST_SECRET,
+  });
+  assert.equal(assessCalls, 0);
+  assert.equal(writeCalls, 0);
+  assert.equal(emptyRes.data.action, 'REDIRECT');
+
+  const offTopicRes = await processTurn({
+    stateToken: emptyRes.data.state,
+    message: 'hello world',
+    provider,
+    secret: TEST_SECRET,
+  });
+  assert.equal(assessCalls, 1);
+  assert.equal(writeCalls, 0);
+  assert.equal(offTopicRes.data.action, 'REDIRECT');
 });
