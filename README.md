@@ -3,8 +3,16 @@
 ## Live Demo
 - **Live Application:** https://midpoint-tutor.vercel.app
 
-## Purpose
+## Chosen Vertical
+- **The AI Learning Companion — Teach, Don't Tell** (Binary Search Concept Card)
+
+## Purpose & Approach
 MidPoint is an AI Socratic tutor for **one fixed lesson: Binary Search**. Rather than immediately giving away the solution, learners explain how Binary Search locates target `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]` and receive targeted Socratic hints, neutral clarification when essential information is missing, and an evidence-based understanding summary with one personalized next step.
+
+## Assumptions Made
+- The lesson is scoped strictly to the Binary Search Concept Card (`[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`), with zero-based indexing, distinct elements, and ascending sorted order.
+- No database or user login is used; session state is stored client-side as an HMAC-SHA256 signed token verified on every server request.
+- When all configured Gemini models fail or hit free-tier quota, the app falls back to a clearly labelled deterministic Basic mode.
 
 ## Tech Stack
 - **Frontend:** Plain HTML, CSS, and vanilla ESM JavaScript in `/public` (no frameworks)
