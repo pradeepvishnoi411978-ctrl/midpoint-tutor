@@ -2,7 +2,7 @@
 
 An AI Socratic tutor for **one fixed lesson: Binary Search**. Learners explain how Binary Search locates target `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]` and receive targeted Socratic hints rather than immediate spoilers.
 
-**Live URL:** `<https://your-deployment-url.vercel.app>` (placeholder)
+**Live URL:** https://midpoint-tutor.vercel.app
 
 ## Stack
 - **Frontend:** Plain HTML, CSS, and vanilla ESM JavaScript in `/public` (no frameworks)
