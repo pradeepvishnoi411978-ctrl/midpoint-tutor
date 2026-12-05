@@ -39,10 +39,13 @@ function updateControls() {
   submitBtn.textContent = isLoading ? 'Sending...' : 'Submit';
 }
 
-function updateChips({ turn, hintsGiven, mode }) {
+function updateChips({ turn, hintsGiven, mode, fallbackReason }) {
   turnChip.textContent = `Turn ${turn}/3`;
   hintsChip.textContent = `Hints ${hintsGiven}/2`;
   if (mode === 'basic') {
+    modeChip.textContent = fallbackReason
+      ? `Basic mode (AI unavailable: ${fallbackReason})`
+      : 'Basic mode (AI unavailable)';
     modeChip.classList.remove('hidden');
   } else {
     modeChip.classList.add('hidden');
@@ -158,6 +161,7 @@ async function submitTurn({ message, action }) {
       turn: data.turn,
       hintsGiven: data.hintsGiven,
       mode: data.mode,
+      fallbackReason: data.fallbackReason,
     });
 
     appendMessage('learner', learnerDisplay);
