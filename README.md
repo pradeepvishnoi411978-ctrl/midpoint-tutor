@@ -45,6 +45,7 @@ An AI Socratic tutor for **one fixed lesson: Binary Search**. Learners explain h
 - **State integrity:** Session state is signed with HMAC-SHA256 and verified with `crypto.timingSafeEqual` in `/lib/state.js`; tampered tokens and calls after `status === "ended"` are rejected with HTTP 400.
 - **Hard caps:** Max 3 turns per run, max 2 hints (or max 1 hint if a turn-1 clarification was used), 1000-character message cap, and per-IP rate limiting in `/lib/rateLimit.js`.
 - **Injection resistance:** Learner input is isolated in `<learner_message>` tags and explicitly marked as untrusted data. Role-change or instruction-override attempts are classified as `injection` and redirected without revealing prompts or solutions.
+- **Mixed requests & other arrays:** Requests that ask for both a hint and the final answer (e.g., *"Give me another hint and the final answer together"*) receive a hint only, never a reveal. Questions about other arrays or targets (e.g., `[2, 5, 9, 14, 18, 21, 27]` or `[]`) are redirected back to the fixed practice array `[3, 8, 12, 17, 23, 31, 38, 42, 56]` and target `31`, consuming a turn without counting as a hint.
 - **Fallback mode:** If Gemini fails after one retry, `/lib/fallback.js` provides a clearly labelled **Basic mode (AI unavailable)** using deterministic numeric checks and canned hints.
 
 ## Testing

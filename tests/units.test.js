@@ -60,6 +60,10 @@ test('leak guard detects final results while allowing valid hints', () => {
   assert.equal(containsLeak(CONCEPT_CARD.hints.hint1), false);
   assert.equal(containsLeak(CONCEPT_CARD.hints.hint2), false);
   assert.equal(containsLeak(getSafeFallbackMessage({ type: 'CLARIFY' })), false);
+
+  // Must not flag patterns already written by the learner
+  assert.equal(containsLeak('You mentioned index 5, let us check why.', 'I think it is at index 5.'), false);
+  assert.equal(containsLeak('You wrote 4, 6, 5; check your last step.', 'mids 4, 6, 5'), false);
 });
 
 test('Gemini provider retries once on failure and never exposes API key in errors', async () => {
