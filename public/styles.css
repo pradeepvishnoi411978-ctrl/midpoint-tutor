@@ -83,6 +83,22 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.header-logo {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .header-badge {
   display: inline-block;
   font-size: 0.75rem;
@@ -93,7 +109,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
   padding: 3px 10px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .header h1 {
