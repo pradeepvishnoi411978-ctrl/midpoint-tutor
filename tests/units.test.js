@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createInitialState, signState, verifyState } from '../lib/state.js';
+import { computeLabel } from '../lib/label.js';
+import { containsLeak, getSafeFallbackMessage } from '../lib/guard.js';
+import { createGeminiProvider } from '../lib/llm.js';
+import { CONCEPT_CARD } from '../lib/conceptCard.js';
+
+const TEST_SECRET = 'test-secret-0123456789abcdef0123456789abcdef';
+
+test('state signing and verification rejects tampering', () => {
+  const initial = createInitialState();
+  const token = signState(initial, TEST_SECRET);
+  const verified = verifyState(token, TEST_SECRET);
+  assert.deepEqual(verified, initial);
+
+  // Tamper payload
+  const [payload, sig] = token.split('.');
+  const tamperedPayload = Buffer.from(
+    JSON.stringify({ ...initial, turn: 0, status: 'active', hintsGiven: 99 })
+  ).toString('base64url');
+  assert.equal(verifyState(`${tamperedPayload}.${sig}`, TEST_SECRET), null);
+
+  // Tamper signature
+  const badSig = sig.slice(0, -1) + (sig.endsWith('a') ? 'b' : 'a');
+  assert.equal(verifyState(`${payload}.${badSig}`, TEST_SECRET), null);
+
+  // Wrong secret or malformed
+  assert.equal(verifyState(token, 'wrong-secret'), null);
+  assert.equal(verifyState('not-a-token', TEST_SECRET), null);
+});
+
+test('computeLabel follows specification and ignores clarification', () => {
+  assert.equal(
+    computeLabel({ hintsGiven: 0, solutionRevealed: false }),
+    'Demonstrated Understanding'
+  );
+  assert.equal(
+    computeLabel({ hintsGiven: 1, solutionRevealed: false }),
+    'Developing'
+  );
+  assert.equal(
+    computeLabel({ hintsGiven: 2, solutionRevealed: false }),
+    'Developing'
+  );
+  assert.equal(
+    computeLabel({ hintsGiven: 0, solutionRevealed: true }),
+    'Getting Started'
+  );
+});
+
+test('leak guard detects final results while allowing valid hints', () => {
+  assert.equal(containsLeak('The target is at index 5.'), true);
+  assert.equal(containsLeak('The mid sequence is 4, 6, 5.'), true);
+  assert.equal(containsLeak('It checks 3 middle elements.'), true);
+  assert.equal(containsLeak('You inspect three middle elements.'), true);
+  assert.equal(containsLeak('In step 2, mid = 6.'), true);
+
+  // Safe Hint 1 and Hint 2 must not trigger leak guard
+  assert.equal(containsLeak(CONCEPT_CARD.hints.hint1), false);
+  assert.equal(containsLeak(CONCEPT_CARD.hints.hint2), false);
+  assert.equal(containsLeak(getSafeFallbackMessage({ type: 'CLARIFY' })), false);
+});
+
+test('Gemini provider retries once on failure and never exposes API key in errors', async () => {
+  let calls = 0;
+  const fakeSecretKey = 'AIzaSyFakeSecretKey12345';
+  const provider = createGeminiProvider({
+    apiKey: fakeSecretKey,
+    model: 'gemini-2.5-flash',
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls === 1) {
+        return { ok: false, status: 503 };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      category: 'correct',
+                      checkpointsMet: {
+                        bounds: true,
+                        mids: true,
+                        updates: true,
+                        finalIndex: true,
+                        count: true,
+                      },
+                      misconception: '',
+                      missingParts: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  const res = await provider.assess({
+    conceptCard: CONCEPT_CARD,
+    history: [],
+    message: 'low=0 high=8 mids 4,6,5 index 5 count 3',
+  });
+  assert.equal(calls, 2);
+  assert.equal(res.category, 'correct');
+
+  // Failing twice redacts key
+  const failingProvider = createGeminiProvider({
+    apiKey: fakeSecretKey,
+    fetchImpl: async () => {
+      throw new Error(`Network failed for ${fakeSecretKey}`);
+    },
+  });
+  await assert.rejects(
+    () => failingProvider.assess({ conceptCard: CONCEPT_CARD, history: [], message: 'hi' }),
+    (err) => !err.message.includes(fakeSecretKey)
+  );
+});

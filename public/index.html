@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MidPoint — Teach, Don't Tell</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <h1>MidPoint — Teach, Don't Tell</h1>
+        <p class="pitch">
+          Practice explaining Binary Search step by step with a Socratic AI tutor that guides rather than spoils.
+        </p>
+      </header>
+
+      <main class="main">
+        <!-- Always-visible practice card -->
+        <section class="card practice-card" aria-labelledby="practice-heading">
+          <div class="practice-top">
+            <h2 id="practice-heading">Binary Search Trace</h2>
+            <div class="target-pill" aria-label="Target value 31">
+              Target: <strong>31</strong>
+            </div>
+          </div>
+
+          <div class="array-scroll">
+            <div class="array-grid" role="list" aria-label="Sorted array of 9 elements">
+              <div class="cell" role="listitem">
+                <span class="cell-index">0</span>
+                <span class="cell-value">3</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">1</span>
+                <span class="cell-value">8</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">2</span>
+                <span class="cell-value">12</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">3</span>
+                <span class="cell-value">17</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">4</span>
+                <span class="cell-value">23</span>
+              </div>
+              <div class="cell cell-target" role="listitem" aria-label="Index 5, value 31, target">
+                <span class="cell-index">5</span>
+                <span class="cell-value">31</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">6</span>
+                <span class="cell-value">38</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">7</span>
+                <span class="cell-value">42</span>
+              </div>
+              <div class="cell" role="listitem">
+                <span class="cell-index">8</span>
+                <span class="cell-value">56</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="task-text">
+            Explain how Binary Search locates the target <strong>31</strong>: state the initial
+            <code>low</code> and <code>high</code>, each <code>mid</code> index and its value, how
+            <code>low</code> or <code>high</code> changes after each comparison, the final index, and
+            the number of middle elements inspected.
+          </p>
+        </section>
+
+        <!-- Progress & Mode -->
+        <section class="status-bar" aria-label="Run progress">
+          <div class="chips">
+            <span id="turn-chip" class="chip">Turn 0/3</span>
+            <span id="hints-chip" class="chip">Hints 0/2</span>
+            <span id="mode-chip" class="chip chip-mode hidden">Basic mode (AI unavailable)</span>
+          </div>
+          <button type="button" id="reset-top-btn" class="btn btn-ghost">Start New Run</button>
+        </section>
+
+        <!-- Error banner -->
+        <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+        <!-- Transcript -->
+        <section class="card transcript-card" aria-labelledby="transcript-heading">
+          <h2 id="transcript-heading" class="sr-only">Tutoring Conversation</h2>
+          <div id="transcript" class="transcript" aria-live="polite">
+            <p class="empty-transcript">
+              Write your Binary Search trace below to begin. You have up to 3 turns.
+            </p>
+          </div>
+        </section>
+
+        <!-- Input Form -->
+        <section class="card input-card" aria-label="Your explanation">
+          <form id="turn-form">
+            <label for="learner-input" class="input-label">Your Binary Search trace</label>
+            <textarea
+              id="learner-input"
+              name="message"
+              rows="4"
+              maxlength="1000"
+              placeholder="Example: Start with low=0, high=8. First mid is..."
+            ></textarea>
+            <div class="form-footer">
+              <span id="char-count" class="char-count">0 / 1000</span>
+              <div class="actions">
+                <button type="button" id="show-solution-btn" class="btn btn-secondary">
+                  Show Solution
+                </button>
+                <button type="submit" id="submit-btn" class="btn btn-primary">
+                  Submit
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Summary Card (shown after run ends) -->
+        <section id="summary-card" class="card summary-card hidden" aria-labelledby="summary-heading">
+          <div class="summary-header">
+            <h2 id="summary-heading">Run Summary</h2>
+            <span id="summary-label" class="label-badge"></span>
+          </div>
+          <p id="summary-reason" class="summary-reason"></p>
+          <div class="summary-next">
+            <strong>Recommended Next Step:</strong>
+            <p id="summary-next-step"></p>
+          </div>
+          <button type="button" id="start-new-run-btn" class="btn btn-primary">
+            Start New Run
+          </button>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
