@@ -64,7 +64,7 @@ test('leak guard detects final results while allowing valid hints', () => {
 
 test('Gemini provider retries once on failure and never exposes API key in errors', async () => {
   let calls = 0;
-  const fakeSecretKey = 'AIzaSyFakeSecretKey12345';
+  const fakeSecretKey = 'FAKE_KEY_FOR_TESTS';
   const provider = createGeminiProvider({
     apiKey: fakeSecretKey,
     model: 'gemini-3.8-flash',
