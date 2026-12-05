@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createInitialState, signState, verifyState } from '../lib/state.js';
 import { computeLabel } from '../lib/label.js';
 import { containsLeak, getSafeFallbackMessage } from '../lib/guard.js';
-import { createGeminiProvider } from '../lib/llm.js';
+import { createGeminiProvider, parseWriterJson } from '../lib/llm.js';
 import { CONCEPT_CARD } from '../lib/conceptCard.js';
 
 const TEST_SECRET = 'test-secret-0123456789abcdef0123456789abcdef';
@@ -121,5 +121,56 @@ test('Gemini provider retries once on failure and never exposes API key in error
   await assert.rejects(
     () => failingProvider.assess({ conceptCard: CONCEPT_CARD, history: [], message: 'hi' }),
     (err) => !err.message.includes(fakeSecretKey)
+  );
+});
+
+test('Gemini provider classifies 404, 403, 429, bad_json, timeout and parses fenced JSON', async () => {
+  const fenced = parseWriterJson('```json\n{"message":"Hint text","summaryReason":"","nextStep":""}\n```');
+  assert.equal(fenced.message, 'Hint text');
+
+  const cases = [
+    { status: 404, expected: 'model_not_found' },
+    { status: 403, expected: 'auth' },
+    { status: 429, expected: 'quota' },
+  ];
+
+  for (const { status, expected } of cases) {
+    const p = createGeminiProvider({
+      apiKey: 'FAKE_KEY_FOR_TESTS',
+      fetchImpl: async () => ({
+        ok: false,
+        status,
+        json: async () => ({ error: { message: 'test error' } }),
+      }),
+    });
+    await assert.rejects(
+      () => p.assess({ conceptCard: CONCEPT_CARD, history: [], message: 'hi' }),
+      (err) => err.reason === expected
+    );
+  }
+
+  const badJsonProvider = createGeminiProvider({
+    apiKey: 'FAKE_KEY_FOR_TESTS',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: 'not json' }] } }] }),
+    }),
+  });
+  await assert.rejects(
+    () => badJsonProvider.assess({ conceptCard: CONCEPT_CARD, history: [], message: 'hi' }),
+    (err) => err.reason === 'bad_json'
+  );
+
+  const timeoutProvider = createGeminiProvider({
+    apiKey: 'FAKE_KEY_FOR_TESTS',
+    fetchImpl: async () => {
+      const e = new Error('aborted');
+      e.name = 'AbortError';
+      throw e;
+    },
+  });
+  await assert.rejects(
+    () => timeoutProvider.assess({ conceptCard: CONCEPT_CARD, history: [], message: 'hi' }),
+    (err) => err.reason === 'timeout'
   );
 });
