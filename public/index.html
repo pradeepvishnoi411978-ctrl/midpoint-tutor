@@ -9,9 +9,10 @@
   <body>
     <div class="page">
       <header class="header">
+        <div class="header-badge">Socratic Binary Search Tutor</div>
         <h1>MidPoint — Teach, Don't Tell</h1>
         <p class="pitch">
-          Practice explaining Binary Search step by step with a Socratic AI tutor that guides rather than spoils.
+          Explain Binary Search step by step and get targeted Socratic guidance without spoilers.
         </p>
       </header>
 
@@ -26,48 +27,57 @@
           </div>
 
           <div class="array-scroll">
-            <div class="array-grid" role="list" aria-label="Sorted array of 9 elements">
-              <div class="cell" role="listitem">
+            <div id="array-grid" class="array-grid" role="list" aria-label="Sorted array of 9 elements">
+              <div class="cell" role="listitem" data-index="0">
                 <span class="cell-index">0</span>
                 <span class="cell-value">3</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="1">
                 <span class="cell-index">1</span>
                 <span class="cell-value">8</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="2">
                 <span class="cell-index">2</span>
                 <span class="cell-value">12</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="3">
                 <span class="cell-index">3</span>
                 <span class="cell-value">17</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="4">
                 <span class="cell-index">4</span>
                 <span class="cell-value">23</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell cell-target" role="listitem" aria-label="Index 5, value 31, target">
+              <div class="cell cell-target" role="listitem" data-index="5" aria-label="Index 5, value 31, target">
                 <span class="cell-index">5</span>
                 <span class="cell-value">31</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="6">
                 <span class="cell-index">6</span>
                 <span class="cell-value">38</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="7">
                 <span class="cell-index">7</span>
                 <span class="cell-value">42</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
-              <div class="cell" role="listitem">
+              <div class="cell" role="listitem" data-index="8">
                 <span class="cell-index">8</span>
                 <span class="cell-value">56</span>
+                <span class="cell-pointer" aria-hidden="true"></span>
               </div>
             </div>
           </div>
 
           <p class="task-text">
-            Explain how Binary Search locates the target <strong>31</strong>: state the initial
+            Explain how Binary Search locates <strong>31</strong>: state the initial
             <code>low</code> and <code>high</code>, each <code>mid</code> index and its value, how
             <code>low</code> or <code>high</code> changes after each comparison, the final index, and
             the number of middle elements inspected.
@@ -75,13 +85,29 @@
         </section>
 
         <!-- Progress & Mode -->
-        <section class="status-bar" aria-label="Run progress">
-          <div class="chips">
-            <span id="turn-chip" class="chip">Turn 0/3</span>
-            <span id="hints-chip" class="chip">Hints 0/2</span>
-            <span id="mode-chip" class="chip chip-mode hidden">Basic mode (AI unavailable)</span>
+        <section class="card status-card" aria-label="Run progress">
+          <div class="status-top">
+            <div class="chips">
+              <span id="turn-chip" class="chip">Turn 0/3</span>
+              <span id="hints-chip" class="chip">Hints 0/2</span>
+              <span id="mode-chip" class="chip chip-mode hidden">Basic mode (AI unavailable)</span>
+            </div>
+            <button type="button" id="reset-top-btn" class="btn btn-ghost">Start New Run</button>
           </div>
-          <button type="button" id="reset-top-btn" class="btn btn-ghost">Start New Run</button>
+          <div class="progress-bars">
+            <div class="progress-group">
+              <span class="progress-label">Turns</span>
+              <div class="progress-track" aria-hidden="true">
+                <div id="turn-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="progress-group">
+              <span class="progress-label">Hints</span>
+              <div class="progress-track" aria-hidden="true">
+                <div id="hints-bar" class="progress-fill progress-fill-hints" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- Error banner -->

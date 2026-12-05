@@ -1,6 +1,9 @@
 const turnChip = document.getElementById('turn-chip');
 const hintsChip = document.getElementById('hints-chip');
 const modeChip = document.getElementById('mode-chip');
+const turnBar = document.getElementById('turn-bar');
+const hintsBar = document.getElementById('hints-bar');
+const arrayGrid = document.getElementById('array-grid');
 const errorBanner = document.getElementById('error-banner');
 const transcriptEl = document.getElementById('transcript');
 const form = document.getElementById('turn-form');
@@ -36,19 +39,55 @@ function updateControls() {
   showSolutionBtn.disabled = disabled;
   resetTopBtn.disabled = isLoading;
   startNewRunBtn.disabled = isLoading;
-  submitBtn.textContent = isLoading ? 'Sending...' : 'Submit';
+  submitBtn.textContent = isLoading ? 'Thinking...' : 'Submit';
 }
 
 function updateChips({ turn, hintsGiven, mode, fallbackReason }) {
   turnChip.textContent = `Turn ${turn}/3`;
   hintsChip.textContent = `Hints ${hintsGiven}/2`;
+  turnBar.style.width = `${Math.min(100, (turn / 3) * 100)}%`;
+  hintsBar.style.width = `${Math.min(100, (hintsGiven / 2) * 100)}%`;
+
   if (mode === 'basic') {
     modeChip.textContent = fallbackReason
       ? `Basic mode (AI unavailable: ${fallbackReason})`
       : 'Basic mode (AI unavailable)';
     modeChip.classList.remove('hidden');
   } else {
+    modeChip.textContent = '';
     modeChip.classList.add('hidden');
+  }
+}
+
+function clearArrayPointers() {
+  for (const cell of arrayGrid.querySelectorAll('.cell')) {
+    cell.classList.remove('cell-revealed');
+    const ptr = cell.querySelector('.cell-pointer');
+    if (ptr) {
+      ptr.textContent = '';
+      ptr.classList.remove('active');
+    }
+  }
+}
+
+function revealArrayPointers() {
+  const labels = {
+    0: 'low0',
+    4: 'mid1',
+    5: 'mid3 / found',
+    6: 'mid2',
+    8: 'high0',
+  };
+  for (const cell of arrayGrid.querySelectorAll('.cell')) {
+    const idx = Number(cell.dataset.index);
+    const ptr = cell.querySelector('.cell-pointer');
+    if (labels[idx]) {
+      cell.classList.add('cell-revealed');
+      if (ptr) {
+        ptr.textContent = labels[idx];
+        ptr.classList.add('active');
+      }
+    }
   }
 }
 
@@ -66,6 +105,14 @@ function appendMessage(role, text) {
     placeholder.remove();
   }
 
+  const row = document.createElement('div');
+  row.className = `message-row ${role === 'learner' ? 'message-row-learner' : 'message-row-tutor'}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role === 'learner' ? 'avatar-learner' : 'avatar-tutor'}`;
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = role === 'learner' ? 'You' : 'AI';
+
   const wrapper = document.createElement('div');
   wrapper.className = `message ${role === 'learner' ? 'message-learner' : 'message-tutor'}`;
 
@@ -78,18 +125,68 @@ function appendMessage(role, text) {
 
   wrapper.appendChild(roleEl);
   wrapper.appendChild(bodyEl);
-  transcriptEl.appendChild(wrapper);
+  row.appendChild(avatar);
+  row.appendChild(wrapper);
+  transcriptEl.appendChild(row);
+}
+
+function showTypingIndicator() {
+  removeTypingIndicator();
+  const placeholder = transcriptEl.querySelector('.empty-transcript');
+  if (placeholder) {
+    placeholder.remove();
+  }
+
+  const row = document.createElement('div');
+  row.id = 'typing-indicator';
+  row.className = 'message-row message-row-tutor';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar avatar-tutor';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = 'AI';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'message message-tutor';
+  wrapper.setAttribute('aria-label', 'Tutor is thinking');
+
+  const dots = document.createElement('div');
+  dots.className = 'typing-dots';
+  for (let i = 0; i < 3; i++) {
+    dots.appendChild(document.createElement('span'));
+  }
+
+  wrapper.appendChild(dots);
+  row.appendChild(avatar);
+  row.appendChild(wrapper);
+  transcriptEl.appendChild(row);
+}
+
+function removeTypingIndicator() {
+  const existing = document.getElementById('typing-indicator');
+  if (existing) {
+    existing.remove();
+  }
 }
 
 function hideSummary() {
   summaryCard.classList.add('hidden');
   summaryLabel.textContent = '';
+  summaryLabel.className = 'label-badge';
   summaryReason.textContent = '';
   summaryNextStep.textContent = '';
 }
 
 function showSummary(summary) {
   summaryLabel.textContent = summary.label;
+  summaryLabel.className = 'label-badge';
+  if (summary.label === 'Demonstrated Understanding') {
+    summaryLabel.classList.add('badge-green');
+  } else if (summary.label === 'Developing') {
+    summaryLabel.classList.add('badge-amber');
+  } else {
+    summaryLabel.classList.add('badge-blue');
+  }
   summaryReason.textContent = summary.reason;
   summaryNextStep.textContent = summary.nextStep;
   summaryCard.classList.remove('hidden');
@@ -112,6 +209,7 @@ async function startNewRun() {
     inputEl.value = '';
     charCountEl.textContent = '0 / 1000';
     updateChips({ turn: data.turn, hintsGiven: data.hintsGiven, mode: 'ai' });
+    clearArrayPointers();
     clearTranscript();
     hideSummary();
   } catch (err) {
@@ -139,6 +237,9 @@ async function submitTurn({ message, action }) {
       ? '[Requested Solution]'
       : message.trim() || '[Empty submission]';
 
+  appendMessage('learner', learnerDisplay);
+  showTypingIndicator();
+
   try {
     const res = await fetch('/api/turn', {
       method: 'POST',
@@ -151,6 +252,8 @@ async function submitTurn({ message, action }) {
     });
 
     const data = await res.json();
+    removeTypingIndicator();
+
     if (!res.ok) {
       throw new Error(data.error || 'Something went wrong. Please try again.');
     }
@@ -164,16 +267,17 @@ async function submitTurn({ message, action }) {
       fallbackReason: data.fallbackReason,
     });
 
-    appendMessage('learner', learnerDisplay);
     appendMessage('tutor', data.tutorMessage);
 
     inputEl.value = '';
     charCountEl.textContent = '0 / 1000';
 
     if (data.status === 'ended' && data.summary) {
+      revealArrayPointers();
       showSummary(data.summary);
     }
   } catch (err) {
+    removeTypingIndicator();
     setError(err.message || 'Could not submit your response. Please try again.');
   } finally {
     isLoading = false;
