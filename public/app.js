@@ -39,6 +39,7 @@ function updateControls() {
   showSolutionBtn.disabled = disabled;
   resetTopBtn.disabled = isLoading;
   startNewRunBtn.disabled = isLoading;
+  form.setAttribute('aria-busy', String(isLoading));
   submitBtn.textContent = isLoading ? 'Thinking...' : 'Submit';
 }
 

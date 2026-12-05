@@ -15,6 +15,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed.' });
   }
 
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
   const ip = getClientIp(req);
   const rate = checkRateLimit(ip);
   if (!rate.allowed) {
