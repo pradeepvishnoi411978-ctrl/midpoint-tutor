@@ -67,7 +67,7 @@ test('Gemini provider retries once on failure and never exposes API key in error
   const fakeSecretKey = 'AIzaSyFakeSecretKey12345';
   const provider = createGeminiProvider({
     apiKey: fakeSecretKey,
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.8-flash',
     fetchImpl: async () => {
       calls += 1;
       if (calls === 1) {

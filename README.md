@@ -18,7 +18,7 @@ An AI Socratic tutor for **one fixed lesson: Binary Search**. Learners explain h
    ```
 3. Fill in the environment variables in `.env`:
    - `GEMINI_API_KEY`: Your Google Gemini API key
-   - `GEMINI_MODEL`: Gemini model name (e.g. `gemini-2.5-flash`)
+   - `GEMINI_MODEL`: Gemini model name (e.g. `gemini-3.8-flash`)
    - `SESSION_SECRET`: A random secret string (e.g. 64-char hex) for HMAC-SHA256 state signing
 4. Run locally with Vercel CLI:
    ```bash
