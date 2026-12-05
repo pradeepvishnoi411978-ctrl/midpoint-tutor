@@ -198,18 +198,18 @@ body {
 }
 
 .cell-pointer {
+  display: none;
   margin-top: 4px;
   font-size: 0.6875rem;
   font-weight: 700;
-  min-height: 16px;
   padding: 0 6px;
   border-radius: 999px;
   color: var(--pointer-text);
-  background: transparent;
+  background: var(--pointer-bg);
 }
 
 .cell-pointer.active {
-  background: var(--pointer-bg);
+  display: inline-block;
 }
 
 .task-text {

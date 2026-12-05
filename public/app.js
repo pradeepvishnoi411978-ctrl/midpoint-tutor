@@ -272,7 +272,7 @@ async function submitTurn({ message, action }) {
     inputEl.value = '';
     charCountEl.textContent = '0 / 1000';
 
-    if (data.status === 'ended' && data.summary) {
+    if (data.status === 'ended' && (data.action === 'SUMMARY' || data.action === 'REVEAL') && data.summary) {
       revealArrayPointers();
       showSummary(data.summary);
     }
